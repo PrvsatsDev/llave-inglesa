@@ -64,7 +64,7 @@ export const cartera = {
   pistaDerivacion: (tipo: Wallet['script'] | 'frost') => (tipo === 'frost' ? 'la del descriptor de Frostsnap' : RUTA_HABITUAL[tipo]),
   errorDerivacion: (tipo: Wallet['script'] | 'frost') =>
     tipo === 'frost'
-      ? "Una ruta como m/0/0 (con ' o h para las endurecidas): la que trae el descriptor que exporta Frostsnap."
+      ? 'Una ruta como 0/0: la que trae entre corchetes, tras el fingerprint, el descriptor que exporta Frostsnap.'
       : `Una ruta como ${RUTA_HABITUAL[tipo]} (con ' o h para las endurecidas).`,
   xpub: 'Xpub',
   pistaXpub: 'xpub6…  (también zpub, Zpub, tpub…)',

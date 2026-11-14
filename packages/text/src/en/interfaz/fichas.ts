@@ -52,7 +52,7 @@ export const cartera: typeof es.cartera = {
   pistaDerivacion: (tipo) => (tipo === 'frost' ? "the one in Frostsnap's descriptor" : RUTA_HABITUAL[tipo]),
   errorDerivacion: (tipo) =>
     tipo === 'frost'
-      ? "A path like m/0/0 (with ' or h for hardened steps): the one in the descriptor Frostsnap exports."
+      ? 'A path like 0/0: the one in brackets, after the fingerprint, in the descriptor Frostsnap exports.'
       : `A path like ${RUTA_HABITUAL[tipo]} (with ' or h for hardened steps).`,
   xpub: 'Xpub',
   pistaXpub: 'xpub6…  (also zpub, Zpub, tpub…)',

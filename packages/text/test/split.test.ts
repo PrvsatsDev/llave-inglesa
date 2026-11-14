@@ -83,6 +83,7 @@ describe('ejemplo de ruta de derivación', () => {
     for (const t of [es, en]) {
       expect(t.pistaDerivacion('frost')).toContain('Frostsnap');
       expect(t.errorDerivacion('frost')).toContain('Frostsnap');
+      expect(t.errorDerivacion('frost')).not.toContain('m/');
     }
   });
 });

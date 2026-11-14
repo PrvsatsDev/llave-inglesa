@@ -272,9 +272,11 @@ Fuentes de lo comprobado: frostsnap.com (`/docs/security-architecture/`, `/docs/
    de 9.2 (lo extraído está cifrado).
 5. **Qué exporta Frostsnap: comprobado.** Sí exporta descriptor (texto y QR): `tr([fp/0/0]xpub…/<0;1>/*)`, con la xpub
    de la cuenta y una ruta propia (no BIP-86): `m/0` es la «appkey», `m/0/0` Bitcoin, `m/0/0/0` segwit v1,
-   `m/0/0/0/n` la cuenta. El umbral es un `u16` y se admite t = n; no hay un `n` máximo explícito. El firmware se
-   actualiza desde la app por USB, firmado por Frostsnap y comprobado en cada arranque (secure boot con la clave en
-   eFuse); las compilaciones son reproducibles.
+   `m/0/0/0/n` la cuenta. El fingerprint del origen es el de la appkey de Bitcoin (`m/0/0`), no el de la clave maestra,
+   y la ruta entre corchetes empieza ahí: `/0` segwit v1 y `/n` la cuenta, así que la cuenta 0 se escribe `[fp/0/0]`
+   (comprobado en `multi_x_descriptor_for_account` el 2026-11-14). El umbral es un `u16` y se admite t = n; no hay un
+   `n` máximo explícito. El firmware se actualiza desde la app por USB, firmado por Frostsnap y comprobado en cada
+   arranque (secure boot con la clave en eFuse); las compilaciones son reproducibles.
 6. **Recuperar sin Frostsnap: texto, no motor.** Su propia documentación lo prevé: con t tarjetas de backup, las
    herramientas abiertas `frostsnap-thaw` (Python) y `frost_backup` (Rust) reconstruyen una clave privada extendida
    que se importa en Bitcoin Core o Sparrow, en un ordenador seguro. La carta y la guía lo dicen.
