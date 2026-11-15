@@ -81,9 +81,16 @@ export function walletMiniscript(model: CustodyModel): Miniscript<KeyUse> | null
  */
 export function walletKeyIds(model: CustodyModel): Id[] | null {
   const flat = flatPolicy(model);
-  if (flat) return flat.kind === 'single' ? [flat.key] : flat.keys;
+  if (flat) return flat.kind === 'single' ? [flat.key] : (importedOrder(model, flat.keys) ?? flat.keys);
   const miniscript = walletMiniscript(model);
   return miniscript && [...new Set(miniscriptKeys(miniscript).map((u) => u.key))];
+}
+
+/** El orden de sortedmulti guardado al importar, si son justo las keys de la política (en otro orden). */
+function importedOrder(model: CustodyModel, keys: readonly Id[]): Id[] | null {
+  const order = model.wallet?.order;
+  if (!order || !walletOf(model).sorted || order.length !== keys.length) return null;
+  return new Set(order).size === order.length && order.every((id) => keys.includes(id)) ? order : null;
 }
 
 export type WalletProblem =
@@ -151,14 +158,16 @@ export function walletDescriptor(model: CustodyModel): WalletDescriptorResult {
   const noOrigin = keys.filter((k) => k.fingerprint === undefined || k.derivation === undefined).map((k) => k.id);
   // Con Miniscript, una key del descriptor por cada aparición (con su par de ramas), en el orden en que aparecen.
   let next = 0;
+  const mark = model.wallet?.hardened === 'h' ? { hardened: 'h' as const } : {};
   const descriptor: Descriptor = miniscript
     ? {
         script: 'wsh',
         sorted: false,
         keys: miniscriptKeys(miniscript).map((u) => ({ ...descriptorKey.get(u.key)!, ...(u.pair > 0 && { multipath: u.pair }) })),
         miniscript: mapMiniscriptKeys(miniscript, () => next++),
+        ...mark,
       }
-    : { script: wallet.script, sorted: wallet.sorted, keys: ids.map((id) => descriptorKey.get(id)!), ...(flat!.kind === 'multi' && { threshold: flat!.k }) };
+    : { script: wallet.script, sorted: wallet.sorted, keys: ids.map((id) => descriptorKey.get(id)!), ...(flat!.kind === 'multi' && { threshold: flat!.k }), ...mark };
   return { ok: true, descriptor, network: [...networks][0]!, warnings: noOrigin.length > 0 ? [{ code: 'missing-origin', keys: noOrigin }] : [] };
 }
 
@@ -221,9 +230,14 @@ export function importDescriptor(model: CustodyModel, parsed: ParsedDescriptor):
     wallet = { script: 'wsh', sorted: false, miniscript: keyUsesText(uses) };
   } else {
     wallet = { script: descriptor.script as ScriptType, sorted: descriptor.sorted };
-    // Con multi (sin ordenar), el orden de las keys cambia el script: el del descriptor.
-    if (!descriptor.sorted && policy.type === 'thresh') policy = { ...policy, of: descriptor.keys.map((_, i) => ({ type: 'key', key: keyAt.get(i)! })) };
+    const written = descriptor.keys.map((_, i) => keyAt.get(i)!);
+    // Con multi (sin ordenar), el orden de las keys cambia el script: el del descriptor. Con sortedmulti solo cambia el
+    // texto (y su checksum): se guarda aparte, para escribirlo igual sin desordenar la política.
+    if (!descriptor.sorted && policy.type === 'thresh') policy = { ...policy, of: written.map((key) => ({ type: 'key', key })) };
+    const flat = flatPolicy({ ...model, policy });
+    if (descriptor.sorted && flat?.kind === 'multi' && written.some((id, i) => flat.keys[i] !== id)) wallet.order = written;
   }
+  if (descriptor.hardened === 'h') wallet.hardened = 'h';
   return {
     ok: true,
     model: { ...model, keys: updated, policy, wallet },

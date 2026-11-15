@@ -93,7 +93,10 @@ describe('descriptor wsh(miniscript)', () => {
       });
     }
     const written = formatDescriptor(descriptor);
-    expect(written.split('#')[0]).toBe(CORE.replace(/h\//g, "'/").replace(/h\]/g, "']"));
+    // Tal cual, con la h de los pasos endurecidos (así da la misma suma de control); sin ella, con '.
+    expect(written.split('#')[0]).toBe(CORE);
+    const { hardened: _, ...plain } = descriptor;
+    expect(formatDescriptor(plain).split('#')[0]).toBe(CORE.replace(/h\//g, "'/").replace(/h\]/g, "']"));
     expect(parseDescriptor(written)).toEqual({ ok: true, value: { ...r.value, hadChecksum: true } });
   });
 

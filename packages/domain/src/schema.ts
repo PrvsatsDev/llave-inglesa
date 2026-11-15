@@ -269,6 +269,14 @@ export const WalletSchema = z.object({
    * escribe así, para dar las mismas direcciones que la cartera de la que vino.
    */
   miniscript: z.string().optional(),
+  /**
+   * Con sortedmulti, el orden en que el descriptor importado escribía las keys (sus ids), si no era el de la política.
+   * No cambia las direcciones (BIP-67 las ordena), pero sí el texto y su checksum: así el descriptor se escribe igual
+   * que en la cartera de la que vino. Solo vale mientras sean las mismas keys de la política; si no, se ignora.
+   */
+  order: z.array(IdSchema).optional(),
+  /** Cómo marcaba el descriptor importado los pasos endurecidos, si era con h (48h/0h/0h/2h): para escribirlo igual. */
+  hardened: z.literal('h').optional(),
 });
 export type Wallet = z.infer<typeof WalletSchema>;
 

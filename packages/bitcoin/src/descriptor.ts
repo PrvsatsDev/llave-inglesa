@@ -41,6 +41,11 @@ export interface Descriptor {
    * `sorted` (Miniscript no tiene sortedmulti).
    */
   miniscript?: Miniscript<number>;
+  /**
+   * Cómo se marcan los pasos endurecidos del origen: ' (sin indicar) o h. No cambia las direcciones, pero sí el texto
+   * y su checksum: Sparrow escribe 48h/0h/0h/2h, Bitcoin Core 48'/0'/0'/2'.
+   */
+  hardened?: 'h';
 }
 
 // ---------- Suma de control (BIP-380) ----------
@@ -87,15 +92,16 @@ export type Branch = 'multipath' | 0 | 1;
 /** El paso de derivación de la rama (recepción o cambio) de una key: 0 o 1, o 2 o 3 en su segundo par… */
 export const branchIndex = (k: DescriptorKey, branch: 0 | 1) => 2 * (k.multipath ?? 0) + branch;
 
-const keyExpression = (k: DescriptorKey, branch: Branch) => {
-  const origin = k.fingerprint ? `[${k.fingerprint}${k.path ? `/${k.path}` : ''}]` : '';
+const keyExpression = (k: DescriptorKey, branch: Branch, hardened: "'" | 'h') => {
+  const path = k.path?.replace(/'/g, hardened);
+  const origin = k.fingerprint ? `[${k.fingerprint}${path ? `/${path}` : ''}]` : '';
   const step = branch === 'multipath' ? `<${branchIndex(k, 0)};${branchIndex(k, 1)}>` : branchIndex(k, branch);
   return `${origin}${k.xpub}/${step}/*`;
 };
 
 /** El descriptor de la cartera con su suma de control. */
 export function formatDescriptor(d: Descriptor, branch: Branch = 'multipath'): string {
-  const keys = d.keys.map((k) => keyExpression(k, branch));
+  const keys = d.keys.map((k) => keyExpression(k, branch, d.hardened ?? "'"));
   if (d.miniscript) {
     const body = `wsh(${miniscriptToString(d.miniscript, (i) => keys[i]!)})`;
     return `${body}#${descriptorChecksum(body)}`;
@@ -200,7 +206,7 @@ export function parseDescriptor(text: string): DescriptorResult {
   if (wsh !== null) {
     script = sh !== null ? 'sh-wsh' : 'wsh';
     const multi = unwrap(wsh, 'sortedmulti') ?? unwrap(wsh, 'multi');
-    if (multi === null) return sh === null ? parseMiniscriptDescriptor(wsh, checksum !== undefined) : { ok: false, problem: { code: 'unsupported-script' } };
+    if (multi === null) return sh === null ? parseMiniscriptDescriptor(wsh, checksum !== undefined, hardenedMark(body)) : { ok: false, problem: { code: 'unsupported-script' } };
     sorted = wsh.startsWith('sortedmulti(');
     const [k, ...keys] = multi.split(',');
     if (!/^\d+$/.test(k ?? '')) return { ok: false, problem: { code: 'syntax' } };
@@ -222,9 +228,12 @@ export function parseDescriptor(text: string): DescriptorResult {
 
   const keys = parseKeys(keyTexts, false);
   if (!keys.ok) return keys;
-  const descriptor: Descriptor = { script, sorted, keys: keys.keys, ...(threshold !== undefined && { threshold }) };
+  const descriptor: Descriptor = { script, sorted, keys: keys.keys, ...(threshold !== undefined && { threshold }), ...hardenedMark(body) };
   return { ok: true, value: { descriptor, network: keys.network, hadChecksum: checksum !== undefined } };
 }
+
+/** La marca de endurecido del descriptor, si es h (en algún origen: `[fingerprint/48h/…]`). */
+const hardenedMark = (body: string): Pick<Descriptor, 'hardened'> => (/\[[0-9a-fA-F]{8}[^\]]*\dh/.test(body) ? { hardened: 'h' } : {});
 
 /**
  * Las keys de un descriptor. Con `pairs` (Miniscript), una xpub puede repetirse si cada vez lleva su par de ramas
@@ -246,7 +255,7 @@ function parseKeys(texts: readonly string[], pairs: boolean): { ok: true; keys: 
 }
 
 /** wsh(miniscript): las keys, en el orden en que aparecen, pasan a ser índices. */
-function parseMiniscriptDescriptor(text: string, hadChecksum: boolean): DescriptorResult {
+function parseMiniscriptDescriptor(text: string, hadChecksum: boolean, mark: Pick<Descriptor, 'hardened'>): DescriptorResult {
   const parsed = parseMiniscript(text);
   if (!parsed.ok) {
     const { code } = parsed.problem;
@@ -259,7 +268,7 @@ function parseMiniscriptDescriptor(text: string, hadChecksum: boolean): Descript
   let next = 0;
   const miniscript = mapMiniscriptKeys(parsed.value, () => next++);
   if (!analyzeMiniscript(miniscript).sane) return { ok: false, problem: { code: 'miniscript-unsafe' } };
-  const descriptor: Descriptor = { script: 'wsh', sorted: false, keys: keys.keys, miniscript };
+  const descriptor: Descriptor = { script: 'wsh', sorted: false, keys: keys.keys, miniscript, ...mark };
   return { ok: true, value: { descriptor, network: keys.network, hadChecksum } };
 }
 

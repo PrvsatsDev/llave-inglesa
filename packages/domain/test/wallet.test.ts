@@ -79,6 +79,38 @@ describe('descriptor a partir del esquema', () => {
     expect(r.model.keys.find((k) => k.id === 'k3')!.xpub).toBe(a.xpub);
   });
 
+  it('con sortedmulti, el descriptor se vuelve a escribir en el orden importado (mismo checksum) sin desordenar la política', () => {
+    let model = fixture('todo-en-casa');
+    model = updateKey(model, 'k1', { fingerprint: a.fingerprint });
+    model = updateKey(model, 'k2', { fingerprint: b.fingerprint });
+    model = updateKey(model, 'k3', { fingerprint: c.fingerprint });
+    const sparrow: Descriptor = { ...twoOfThree, keys: [c, a, b] };
+    const r = importDescriptor(model, parse(sparrow));
+    if (!r.ok) throw new Error(r.problem.code);
+    expect(r.matches.every((m) => m.by === 'fingerprint')).toBe(true);
+    expect(r.model.policy).toEqual(model.policy);
+    expect(r.model.wallet).toEqual({ script: 'wsh', sorted: true, order: ['k3', 'k1', 'k2'] });
+    expect(CustodyModelSchema.safeParse(r.model).success).toBe(true);
+    const back = walletDescriptor(r.model);
+    expect(back.ok && formatDescriptor(back.descriptor)).toBe(formatDescriptor(sparrow));
+    // Sparrow marca los pasos endurecidos con h: se recuerda para el texto, pero la key guarda la derivación con '.
+    const withH = importDescriptor(model, parse({ ...sparrow, hardened: 'h' }));
+    if (!withH.ok) throw new Error(withH.problem.code);
+    expect(withH.model.wallet).toEqual({ script: 'wsh', sorted: true, order: ['k3', 'k1', 'k2'], hardened: 'h' });
+    expect(withH.model.keys[0]!.derivation).toBe("48'/0'/0'/2'");
+    const backH = walletDescriptor(withH.model);
+    expect(backH.ok && formatDescriptor(backH.descriptor)).toBe(formatDescriptor({ ...sparrow, hardened: 'h' }));
+    expect(backH.ok && formatDescriptor(backH.descriptor)).toContain('/48h/0h/0h/2h]');
+    // Cambiar el tipo de dirección conserva el orden.
+    const wrapped = walletDescriptor(setWallet(r.model, { ...walletOf(r.model), script: 'sh-wsh' }));
+    expect(wrapped.ok && wrapped.descriptor.keys).toEqual([c, a, b]);
+    // Con multi, manda el orden de la política, y si ya no son las mismas keys, se ignora.
+    const multi = walletDescriptor(setWallet(r.model, { ...walletOf(r.model), sorted: false }));
+    expect(multi.ok && multi.descriptor.keys).toEqual([a, b, c]);
+    const other = walletDescriptor({ ...r.model, wallet: { script: 'wsh', sorted: true, order: ['k3', 'k1'] } });
+    expect(other.ok && other.descriptor.keys).toEqual([a, b, c]);
+  });
+
   it('un fingerprint del esquema que no está en el descriptor no se empareja a ciegas', () => {
     const model = updateKey(fixture('todo-en-casa'), 'k2', { fingerprint: 'deadbeef' });
     expect(importDescriptor(model, parse(twoOfThree))).toEqual({ ok: false, problem: { code: 'fingerprint-not-found', key: 'k2' } });
@@ -263,6 +295,10 @@ describe('Miniscript libre, keys repetidas y Liana', () => {
     if (!r.ok) throw new Error(r.problem.code);
     expect(text(r.model).split('#')[0]).toBe(foreign);
     expect(CustodyModelSchema.safeParse(r.model).success).toBe(true);
+    // Con h en el origen (como Liana), también se escribe igual.
+    const withH = foreign.replaceAll("'", 'h');
+    const h = importDescriptor(base(reused), parsed(withH));
+    expect(h.ok && text(h.model).split('#')[0]).toBe(withH);
     // Si la política cambia, el guardado ya no vale y se escribe con las formas de aquí.
     const changed = { ...r.model, policy: thresh(1, thresh(2, key('k1'), key('k2')), thresh(2, key('k1'), older(8640))) };
     expect(text(changed)).toContain('or_d(');

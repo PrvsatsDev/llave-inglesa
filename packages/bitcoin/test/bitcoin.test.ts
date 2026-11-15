@@ -104,6 +104,19 @@ describe('descriptores', () => {
     expect(parseDescriptor(spaced)).toMatchObject({ ok: true, value: { descriptor: multisig, hadChecksum: false } });
   });
 
+  it('con h en el origen (como Sparrow), lo recuerda y lo vuelve a escribir igual, con la misma suma de control', () => {
+    const sparrow = formatDescriptor(multisig).split('#')[0]!.replaceAll("'", 'h');
+    const text = `${sparrow}#${descriptorChecksum(sparrow)}`;
+    const r = parseDescriptor(text);
+    if (!r.ok) throw new Error(r.problem.code);
+    expect(r.value.descriptor).toEqual({ ...multisig, hardened: 'h' });
+    expect(r.value.descriptor.keys[0]!.path).toBe("48'/0'/0'/2'");
+    expect(formatDescriptor(r.value.descriptor)).toBe(text);
+    // Sin origen no hay pasos endurecidos que marcar.
+    const plain = parseDescriptor(`wpkh(${keys3[0]!.xpub}/0/*)`);
+    expect(plain.ok && plain.value.descriptor.hardened).toBeUndefined();
+  });
+
   it('acepta multi (orden fijo) y zpubs dentro del descriptor', () => {
     const text = `wsh(multi(2,${keys3.map((k) => withVersion(k.xpub, 0x02aa7ed3) + '/0/*').join(',')}))`;
     const r = parseDescriptor(text);
