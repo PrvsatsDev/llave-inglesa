@@ -117,9 +117,12 @@ function calcularModelo(model: CustodyModel, issues: readonly Issue[]) {
     }),
   );
 
+  // La exposición al ordenador cuántico se añadió después de congelar: no cambia nada de lo que ya había, y tiene sus
+  // propios tests (packages/engine/test/quantum.test.ts).
+  const { quantum: _nuevo, ...analysis } = a;
   return {
     integrity: checkIntegrity(model),
-    analysis: a,
+    analysis,
     letter,
     stages,
     wallet: { of: walletOf(model), miniscript: walletMiniscript(model), descriptor: cartera },

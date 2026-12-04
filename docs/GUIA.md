@@ -217,7 +217,7 @@ Seguridad **63** (aceptable), algo menos que el 2 de 3 distribuido (**71** (buen
 
 > 💡 Recuperar una key FROST necesita hoy la app de Frostsnap y dispositivos en blanco donde cargar las tarjetas. Si no existiera, con tantas tarjetas como bastan, unas herramientas abiertas (frostsnap-thaw o frost_backup) reconstruyen una clave que se importa en Sparrow o Bitcoin Core. La carta para los herederos lo explica.
 
-**Taproot y el ordenador cuántico.** En Taproot (una key FROST siempre lo es; un single-sig, si lo eliges) la clave pública queda a la vista en la cadena desde que se reciben los bitcoins, no solo al gastarlos. Hoy no es un riesgo, y la herramienta no lo cuenta como ataque; pero un ordenador cuántico capaz de romper estas claves podría gastar cualquier salida Taproot.
+**Taproot y el ordenador cuántico.** En Taproot (una key FROST siempre lo es; un single-sig, si lo eliges) la clave pública queda a la vista en la cadena desde que se reciben los bitcoins, no solo al gastarlos. Hoy no es un riesgo, y la herramienta no lo cuenta como ataque; pero un ordenador cuántico capaz de romper estas claves podría gastar cualquier salida Taproot. El apartado «Ordenador cuántico» (Análisis › Seguridad) lo recuerda y dice qué daría las xpubs de todas las keys: con ellas se calculan las claves públicas de todas tus direcciones, también las que aún no has usado, sin mirar la cadena.
 
 <a id="montar"></a>
 

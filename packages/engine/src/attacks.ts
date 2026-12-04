@@ -1,6 +1,6 @@
 import { advisoriesFor, catalogModelByName, policyTimelocks, type Device, type Id, type Key } from '@llave-inglesa/domain';
 import { hostExploits, malwareTargets } from './computer.ts';
-import type { CompromisedSeed, Holdings } from './derive.ts';
+import { derive, type CompromisedSeed, type Derivation, type Holdings } from './derive.ts';
 import { entropyOrigins, keyCompromise, originKey, ownEntropyBits, weakEntropyKeys, weakOwnEntropyKeys, type EntropyOrigin } from './entropy.ts';
 import { firmwareDevices, firmwareExposure, keysUsedOn, seedKeys, sharesOn } from './firmware.ts';
 import { tamperRisk } from './score.ts';
@@ -193,6 +193,19 @@ export function attackHoldings(world: World, atoms: readonly AttackAtom[]): Hold
     }
   }
   return { people: [...people], locations: [...locations], compromisedSeeds, guessedPassphrases: bruteforce, infectedComputers: [...malware], elapsed };
+}
+
+/**
+ * Lo que consigue el atacante. Si el robo funciona aunque el coaccionado dé el PIN de coacción,
+ * se explica por ese camino (el que no lo necesita); si no, el atacante vence el PIN de coacción.
+ */
+export function attackDerivation(world: World, atoms: readonly AttackAtom[]): Derivation {
+  const holdings = attackHoldings(world, atoms);
+  if (atoms.some((a) => a.type === 'coercion') && world.model.devices.some((d) => d.pinProtected && d.duressPin)) {
+    const honest = derive(world, withDuress(world, atoms, holdings), 'any');
+    if (honest.canSpend) return honest;
+  }
+  return derive(world, holdings, 'any');
 }
 
 /**

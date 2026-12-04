@@ -217,7 +217,7 @@ Security **63** (fair), somewhat less than the distributed 2 of 3 (**71** (good)
 
 > 💡 Recovering a FROST key needs, today, the Frostsnap app and blank devices to load the cards into. If it did not exist, with as many cards as are needed, some open tools (frostsnap-thaw or frost_backup) rebuild a key that can be imported into Sparrow or Bitcoin Core. The letter for the heirs explains it.
 
-**Taproot and the quantum computer.** In Taproot (a FROST key always is; a single-sig, if you choose it) the public key is visible on chain from the moment the bitcoin is received, not only when it is spent. Today this is no risk, and the tool does not count it as an attack; but a quantum computer able to break these keys could spend any Taproot output.
+**Taproot and the quantum computer.** In Taproot (a FROST key always is; a single-sig, if you choose it) the public key is visible on chain from the moment the bitcoin is received, not only when it is spent. Today this is no risk, and the tool does not count it as an attack; but a quantum computer able to break these keys could spend any Taproot output. The “Quantum computer” section (Analysis › Security) points this out and says what would give away the xpubs of all the keys: with them, the public keys of all your addresses can be computed, including the ones you have not used yet, without looking at the chain.
 
 <a id="montar"></a>
 

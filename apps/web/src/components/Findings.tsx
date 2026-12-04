@@ -1,8 +1,8 @@
 import { indexModel, type CustodyModel } from '@llave-inglesa/domain';
 import { attackAtoms, createWorld, lossAtoms, ownerDeaths, type LossEvent } from '@llave-inglesa/engine';
-import { ChevronDown, ChevronUp, Flame, Hourglass, Info, Play, ShieldCheck, Skull } from 'lucide-react';
+import { Atom, ChevronDown, ChevronUp, Flame, Hourglass, Info, Play, ShieldCheck, Skull } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { attackText, duressText, lossText, UI } from '../lib/text.ts';
+import { attackText, duressText, listText, lossText, UI } from '../lib/text.ts';
 import type { Scenario } from '../scenario/view.ts';
 import { useAnalysis } from '../store/analysis.ts';
 import { useNavigation, type MetricId } from '../store/navigation.ts';
@@ -141,6 +141,45 @@ export function TheftRoutes({ model }: { model: CustodyModel }) {
         toScenario={(atoms) => ({ kind: 'attack', atoms })}
         from="security"
       />
+    </Section>
+  );
+}
+
+/**
+ * Exposición de las claves públicas a un ordenador cuántico: cuándo quedan a la vista en la cadena y qué vías dan las
+ * xpubs de todas las keys sin robar. Son avisos (no puntúan) y no se simulan: no hay gasto que enseñar en el mapa.
+ */
+export function QuantumExposure({ model }: { model: CustodyModel }) {
+  const analysis = useAnalysis((s) => s.analysis);
+  if (!analysis) return null;
+  const index = indexModel(model);
+  const { quantum } = analysis;
+  const C = T.cuantico;
+  return (
+    <Section title={C.titulo}>
+      <div className={styles.header}>
+        <Atom size={14} aria-hidden />
+        <span>{C.intro}</span>
+      </div>
+      <p className={styles.note}>
+        <Info size={14} aria-hidden />
+        <span>{quantum.exposure === 'receive' ? C.alRecibir : C.alGastar}</span>
+      </p>
+      {quantum.routes.length === 0 ? (
+        <p className={styles.quiet}>{C.ninguna}</p>
+      ) : (
+        <>
+          <p className={styles.quiet}>{C.xpubs}</p>
+          <ul className={styles.list}>
+            {quantum.routes.map((r, i) => (
+              <li key={i} className={`${styles.route} ${styles.warn}`}>
+                <span className={styles.atom}>{attackText(r.atom, index)}</span>
+                <span className={styles.meta}>{C.meta(r.effort, listText(r.sources.map((id) => index.label(id))))}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </Section>
   );
 }

@@ -33,7 +33,7 @@ test('importar un descriptor rellena las keys y muestra la primera dirección pa
 
   await expect(section(page).getByRole('status')).toContainText('Importado: K1, por orden; K2, por orden; K3, por orden.');
   await expect(page.getByTestId('primera-direccion')).toHaveText(firstAddress);
-  await expect(page.getByTestId('descriptor')).toContainText(`wsh(sortedmulti(2,[${keys[0]!.fingerprint}/48'/0'/0'/2']${keys[0]!.xpub}/<0;1>/*`);
+  await expect(page.getByTestId('descriptor')).toContainText(`wsh(sortedmulti(2,[${keys[0]!.fingerprint}/48h/0h/0h/2h]${keys[0]!.xpub}/<0;1>/*`);
   await expect(section(page)).toContainText('Guárdalo cifrado');
   await capture(page, 'descriptor-importado');
 
@@ -130,7 +130,7 @@ test('con espera, el descriptor es Miniscript: se importa por plantilla y avisa 
   await page.getByRole('button', { name: 'Importar descriptor' }).click();
 
   await expect(section(page).getByRole('status')).toContainText('Importado: K1, por orden; K2, por orden; K3, por orden.');
-  await expect(page.getByTestId('descriptor')).toContainText(`wsh(thresh(2,pk([${keys[0]!.fingerprint}/48'/0'/0'/2']`);
+  await expect(page.getByTestId('descriptor')).toContainText(`wsh(thresh(2,pk([${keys[0]!.fingerprint}/48h/0h/0h/2h]`);
   await expect(page.getByTestId('descriptor')).toContainText('sln:older(52560)))#');
   await expect(section(page)).toContainText('No firman Miniscript y no pueden firmar esta cartera: Passport Prime.');
   await section(page).getByText(/No firman Miniscript/).scrollIntoViewIfNeeded();

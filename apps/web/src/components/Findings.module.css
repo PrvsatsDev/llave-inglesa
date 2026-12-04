@@ -184,3 +184,23 @@
 .noteLink:hover {
   text-decoration: underline;
 }
+
+/* Vías que dan las xpubs (ordenador cuántico): como las de robo, pero sin simular. */
+.route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
