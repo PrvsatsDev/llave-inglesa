@@ -693,7 +693,7 @@ export const GUIA: typeof es = [
         tipo: 'parrafo',
         texto: [
           n('Taproot and the quantum computer.'),
-          ' In Taproot (a FROST key always is; a single-sig, if you choose it) the public key is visible on chain from the moment the bitcoin is received, not only when it is spent. Today this is no risk, and the tool does not count it as an attack; but a quantum computer able to break these keys could spend any Taproot output.',
+          ' In Taproot (a FROST key always is; a single-sig, if you choose it) the public key is visible on chain from the moment the bitcoin is received, not only when it is spent. Today this is no risk, and the tool does not count it as an attack; but a quantum computer able to break these keys could spend any Taproot output. The “Quantum computer” section (Analysis › Security) points this out and says what would give away the xpubs of all the keys: with them, the public keys of all your addresses can be computed, including the ones you have not used yet, without looking at the chain.',
         ],
       },
     ],

@@ -1,5 +1,5 @@
 import { noDescriptorCopy, policyTimelocks, type CustodyModel, type Id } from '@llave-inglesa/domain';
-import { attackAtoms, attackHoldings, withDuress, type AttackAtom } from './attacks.ts';
+import { attackAtoms, attackDerivation, attackHoldings, withDuress, type AttackAtom } from './attacks.ts';
 import { combinations, minimalCuts } from './cuts.ts';
 import { derive, type Derivation, type SigningMode } from './derive.ts';
 import { explain, type ExplanationNode } from './explain.ts';
@@ -7,6 +7,7 @@ import { factId } from './facts.ts';
 import { legitHoldings, lossAtoms } from './losses.ts';
 import { devicesWithoutMiniscript, devicesWithoutTaproot } from './miniscript.ts';
 import { EVENTUALLY } from './policy.ts';
+import { quantumReport, type QuantumReport } from './quantum.ts';
 import { attackEffort, combinedRarity, cutRarity, EXPOSURE, inheritanceBreakdown, resilienceBreakdown, securityScore, usabilityScore } from './score.ts';
 import { accessibleLocations, canAct, createWorld, eventually, type LossEvent, type World } from './world.ts';
 
@@ -143,24 +144,13 @@ export interface Analysis {
   usability: { score: number; locations: Id[] | null; visits: number | null; renewal: boolean; noMiniscript: Id[]; noTaproot?: Id[] };
   /** Tras el fallecimiento de los titulares, ¿pueden los herederos recuperar los fondos? */
   inheritance: InheritanceReport;
+  /** Exposición de las claves públicas a un ordenador cuántico (avisos, no puntúa). */
+  quantum: QuantumReport;
 }
 
 /** ¿Qué consigue un adversario con esta combinación de ataques? */
 export function simulateAttack(model: CustodyModel, atoms: readonly AttackAtom[]): Derivation {
   return attackDerivation(createWorld(model), atoms);
-}
-
-/**
- * Lo que consigue el atacante. Si el robo funciona aunque el coaccionado dé el PIN de coacción,
- * se explica por ese camino (el que no lo necesita); si no, el atacante vence el PIN de coacción.
- */
-export function attackDerivation(world: World, atoms: readonly AttackAtom[]): Derivation {
-  const holdings = attackHoldings(world, atoms);
-  if (atoms.some((a) => a.type === 'coercion') && world.model.devices.some((d) => d.pinProtected && d.duressPin)) {
-    const honest = derive(world, withDuress(world, atoms, holdings), 'any');
-    if (honest.canSpend) return honest;
-  }
-  return derive(world, holdings, 'any');
 }
 
 /**
@@ -476,5 +466,6 @@ export function analyze(model: CustodyModel, options: AnalyzeOptions = {}): Anal
       ...(noTaproot && { noTaproot }),
     },
     inheritance,
+    quantum: quantumReport(model, intact),
   };
 }

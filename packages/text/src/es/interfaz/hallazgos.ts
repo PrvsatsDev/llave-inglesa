@@ -33,6 +33,18 @@ export const hallazgos = {
     titulo: 'Bloqueos temporales',
     intro: 'Los fondos quedarían inmovilizados mientras dure la incapacidad; se recuperan tras el fallecimiento.',
   },
+  cuantico: {
+    titulo: 'Ordenador cuántico',
+    intro: 'Son avisos y no cambian la puntuación: hoy ningún ordenador puede sacar una clave privada de su clave pública.',
+    alGastar:
+      'Tus claves públicas no están en la cadena hasta que gastas desde una dirección. Al gastar quedan a la vista (en un multisig, todas las de esa dirección), y desde entonces lo que quede o llegue a esa dirección está expuesto. Pasa si la dirección recibió varios pagos y solo gastas alguno, si la cartera devuelve el cambio a la misma dirección o si vuelves a recibir en ella. Para evitarlo, al gastar desde una dirección incluye todo lo que tiene, y no reutilices direcciones. Lo que no se puede evitar son los minutos que la transacción espera en la mempool.',
+    alRecibir:
+      'En Taproot, cada dirección con fondos tiene su clave pública a la vista desde que recibe los bitcoins. Un ordenador cuántico capaz de romper estas claves podría gastarlos sin esperar a que muevas nada.',
+    xpubs:
+      'Con las xpubs de todas las keys se calculan las claves públicas de todas tus direcciones, también las que aún no has usado, sin mirar la cadena. Estas vías las dan sin llegar a robar:',
+    ninguna: 'Ninguna vía da las xpubs de todas las keys sin dar también lo necesario para robar.',
+    meta: (esfuerzo: number, fuentes: string) => `esfuerzo ${num(esfuerzo)}${fuentes ? ` · ${fuentes}` : ''}`,
+  },
   herencia: {
     titulo: 'Formas más probables de quedarse sin herencia',
     intro: 'Si además del fallecimiento pasa cualquiera de estas, los herederos no podrían recuperar los fondos. Pulsa una para verla en el mapa.',

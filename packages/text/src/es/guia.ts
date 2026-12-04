@@ -693,7 +693,7 @@ export const GUIA: readonly Capitulo[] = [
         tipo: 'parrafo',
         texto: [
           n('Taproot y el ordenador cuántico.'),
-          ' En Taproot (una key FROST siempre lo es; un single-sig, si lo eliges) la clave pública queda a la vista en la cadena desde que se reciben los bitcoins, no solo al gastarlos. Hoy no es un riesgo, y la herramienta no lo cuenta como ataque; pero un ordenador cuántico capaz de romper estas claves podría gastar cualquier salida Taproot.',
+          ' En Taproot (una key FROST siempre lo es; un single-sig, si lo eliges) la clave pública queda a la vista en la cadena desde que se reciben los bitcoins, no solo al gastarlos. Hoy no es un riesgo, y la herramienta no lo cuenta como ataque; pero un ordenador cuántico capaz de romper estas claves podría gastar cualquier salida Taproot. El apartado «Ordenador cuántico» (Análisis › Seguridad) lo recuerda y dice qué daría las xpubs de todas las keys: con ellas se calculan las claves públicas de todas tus direcciones, también las que aún no has usado, sin mirar la cadena.',
         ],
       },
     ],

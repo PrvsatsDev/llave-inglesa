@@ -19,7 +19,7 @@ import { inheritanceText, UI } from '../lib/text.ts';
 import { useAnalysis } from '../store/analysis.ts';
 import { useNavigation, type MetricId } from '../store/navigation.ts';
 import { useSelection } from '../store/selection.ts';
-import { DuressNotes, HeirLossRoutes, LossRoutes, TheftRoutes } from './Findings.tsx';
+import { DuressNotes, HeirLossRoutes, LossRoutes, QuantumExposure, TheftRoutes } from './Findings.tsx';
 import { InheritanceLetterSheet } from './InheritanceLetterSheet.tsx';
 import { Button, Section } from './inspector/fields.tsx';
 import { Tree } from './ScenarioPanel.tsx';
@@ -76,6 +76,7 @@ export function MetricAnalysis({ model, metric }: { model: CustodyModel; metric:
               <DuressNotes model={model} />
             </Section>
           )}
+          <QuantumExposure model={model} />
         </>
       );
     case 'resilience':
