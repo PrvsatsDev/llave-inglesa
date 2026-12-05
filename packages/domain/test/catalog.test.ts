@@ -124,6 +124,8 @@ describe('quién firma Miniscript', () => {
     expect(miniscriptSupport({ model: 'Ledger Flex' })).toBe('yes');
     expect(miniscriptSupport({ model: 'Trezor Safe 5', firmware: '2.10.0' })).toBe('unsupported');
     expect(miniscriptSupport({ model: 'Passport Prime' })).toBe('unsupported');
+    expect(miniscriptSupport({ model: 'Passport', firmware: '2.3.0' })).toBe('old-firmware');
+    expect(miniscriptSupport({ model: 'Passport', firmware: '2.4.0' })).toBe('yes');
     expect(miniscriptSupport({ model: 'Krux', firmware: '24.11.0' })).toBe('old-firmware');
     expect(miniscriptSupport({ model: 'Krux', firmware: '25.03.0' })).toBe('yes');
     // Un modelo escrito a mano no se puede comprobar: se da por bueno.
