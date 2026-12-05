@@ -6,7 +6,7 @@
  * el catálogo sola: `CATALOG_DATE` indica hasta cuándo está al día.
  */
 
-export const CATALOG_DATE = '2026-10-31';
+export const CATALOG_DATE = '2026-12-05';
 
 /** Comportamiento ante un PIN de coacción: abre otro wallet (señuelo) o borra/inutiliza el dispositivo. */
 export type DuressKind = 'decoy' | 'wipe';
@@ -136,7 +136,8 @@ export const HARDWARE_MODELS: readonly CatalogModel[] = [
   model('bitbox02', 'BitBox', 'BitBox02', { registersMultisig: true, antiExfil: true, miniscript: {}, taproot: { singleSig: { since: '9.10.0' } } }),
   model('bitbox02-nova', 'BitBox', 'BitBox02 Nova', { registersMultisig: true, antiExfil: true, miniscript: {}, taproot: { singleSig: {} } }),
 
-  model('passport', 'Foundation', 'Passport', { registersMultisig: true, taproot: { singleSig: { since: '2.3.0' } } }),
+  // Miniscript en P2WSH desde la 2.4.0 (diciembre de 2026); en Taproot, solo una key.
+  model('passport', 'Foundation', 'Passport', { registersMultisig: true, miniscript: { since: '2.4.0' }, taproot: { singleSig: { since: '2.3.0' } } }),
   model('passport-prime', 'Foundation', 'Passport Prime', { registersMultisig: true }),
 
   model('jade', 'Blockstream', 'Jade', JADE),
