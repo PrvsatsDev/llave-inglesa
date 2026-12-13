@@ -46,6 +46,14 @@ export const hallazgos: typeof es = {
     ninguna: 'No route gives the xpubs of all the keys without also giving what is needed to steal.',
     meta: (esfuerzo: number, fuentes: string) => `effort ${num(esfuerzo)}${fuentes ? ` · ${fuentes}` : ''}`,
   },
+  firmas: {
+    titulo: 'Signatures that give away the key',
+    intro:
+      'These are warnings and do not change the score: they depend on which version you signed with and whether you ever spent, and that is not in the setup.',
+    afecta: (keys: string, dispositivo: string) => `${keys}, when signing with ${dispositivo}:`,
+    queHacer:
+      'If it affects you: update, and move the funds to a wallet with new keys generated afterwards (switching to another address in the same account is not enough). Until then, do not spend from it or receive more.',
+  },
   herencia: {
     titulo: 'Most likely ways to lose the inheritance',
     intro: 'If, on top of the death, any of these happens, the heirs could not recover the funds. Click one to see it on the map.',

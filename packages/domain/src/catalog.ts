@@ -6,7 +6,7 @@
  * el catálogo sola: `CATALOG_DATE` indica hasta cuándo está al día.
  */
 
-export const CATALOG_DATE = '2026-12-05';
+export const CATALOG_DATE = '2026-12-13';
 
 /** Comportamiento ante un PIN de coacción: abre otro wallet (señuelo) o borra/inutiliza el dispositivo. */
 export type DuressKind = 'decoy' | 'wipe';
@@ -173,8 +173,10 @@ export const HARDWARE_MODELS: readonly CatalogModel[] = [
  * - physical-extraction: con el dispositivo en la mano se puede sacar la semilla pese al PIN.
  * - host-exploit: un ordenador/móvil con malware conectado puede atacar el dispositivo.
  * - supply-chain: el dispositivo puede llegar manipulado sin que se detecte.
+ * - signature-leak: las firmas que hace dejan sacar la clave privada con datos públicos de la cadena (nonces sesgados);
+ *   importa la versión con la que se FIRMÓ, no la actual: actualizar no borra las firmas ya publicadas.
  */
-export type AdvisoryKind = 'weak-entropy' | 'physical-extraction' | 'host-exploit' | 'supply-chain';
+export type AdvisoryKind = 'weak-entropy' | 'physical-extraction' | 'host-exploit' | 'supply-chain' | 'signature-leak';
 
 export type Mitigation =
   /** Mezclar al menos `minBits` de entropía propia (dados, moneda, cartas) al generar la semilla. */
@@ -184,11 +186,16 @@ export type Mitigation =
   /** Usar el dispositivo solo por QR (sin USB ni Bluetooth). */
   | { type: 'qr-only' };
 
-/** Rango de firmware afectado: `from` incluido, `fixedIn` excluido. Sin `fixedIn`: sin arreglo por firmware. */
+/**
+ * Rango de firmware afectado: `from` incluido, `fixedIn` excluido. Sin `fixedIn` ni `appFixedIn`: sin arreglo.
+ * `appFixedIn`: el arreglo está en la app Bitcoin del dispositivo (Ledger), no en su firmware; como el modelo no guarda
+ * esa versión, no se puede comprobar y se avisa siempre.
+ */
 export interface FirmwareRange {
   models: readonly string[];
   from?: string;
   fixedIn?: string;
+  appFixedIn?: string;
 }
 
 export interface Advisory {
@@ -198,6 +205,8 @@ export interface Advisory {
   disclosed: string;
   /** Se ha explotado para robar fondos. */
   exploited: boolean;
+  /** Solo afecta a carteras con este tipo de dirección (sin indicar: a todas). */
+  script?: 'tr';
   affects: readonly FirmwareRange[];
   mitigations: readonly Mitigation[];
   sources: readonly string[];
@@ -259,7 +268,29 @@ export const ADVISORIES: readonly Advisory[] = [
     mitigations: [],
     sources: ['https://cointelegraph.com/news/bitbox-patches-severe-wallet-firmware-flaws'],
   },
+  {
+    // Nonces de Schnorr sesgados en la app Bitcoin anterior a la 2.6.0: con unas decenas de firmas Taproot publicadas
+    // se calcula la clave. Ledger da por expuesta toda la cuenta (la clave de una dirección más la xpub dan la de la
+    // cuenta, porque las direcciones no van endurecidas); la semilla no. El Nano S no recibe la 2.6.0.
+    id: 'ledger-taproot-2026-12',
+    kind: 'signature-leak',
+    disclosed: '2026-12-11',
+    exploited: true,
+    script: 'tr',
+    affects: [
+      { models: ['ledger-nano-s-plus', 'ledger-nano-x', 'ledger-nano-gen5', 'ledger-flex', 'ledger-stax'], appFixedIn: '2.6.0' },
+      { models: ['ledger-nano-s'] },
+    ],
+    mitigations: [],
+    sources: [
+      'https://foundation.xyz/blog/ledger-taproot-vulnerability',
+      'https://www.theblock.co/news/business/2026-12-11-ledger-confirms-flaw-in-older-bitcoin-app-versions-urges-affected-taproot-users-to-move-funds-today-454711',
+    ],
+  },
 ];
+
+/** Versión de la app Bitcoin que corrige un aviso (ver `FirmwareRange.appFixedIn`), si la hay. */
+export const appFixVersion = (advisory: Advisory): string | undefined => advisory.affects.find((r) => r.appFixedIn)?.appFixedIn;
 
 export const findModel = (id: string): CatalogModel | undefined => HARDWARE_MODELS.find((m) => m.id === id);
 
@@ -304,9 +335,10 @@ function inRange(v: readonly number[], r: FirmwareRange): boolean {
  * - affected: la versión está en un rango afectado (o no hay arreglo por firmware).
  * - unknown-firmware: no se indica la versión y el modelo tiene versiones afectadas.
  * - unrecognized-firmware: la versión está incompleta o no es de ninguna serie conocida del modelo.
+ * - bitcoin-app: el arreglo está en la app Bitcoin (`appFixedIn`), cuya versión no se guarda: se avisa siempre.
  * En los dos últimos casos se asume lo peor.
  */
-export type MatchReason = 'affected' | 'unknown-firmware' | 'unrecognized-firmware';
+export type MatchReason = 'affected' | 'unknown-firmware' | 'unrecognized-firmware' | 'bitcoin-app';
 
 export interface AdvisoryMatch {
   advisory: Advisory;
@@ -317,8 +349,11 @@ function recognized(v: readonly number[], lines: CatalogModel['firmwareLines']):
   return !lines || lines.some((l) => compareFirmware(v, parseFirmware(l.from)!) >= 0 && compareFirmware(v, parseFirmware(l.before)!) < 0);
 }
 
-/** Avisos que afectan a un modelo con un firmware dado (o desconocido). */
-export function advisoriesFor(modelId: string, firmware?: string): AdvisoryMatch[] {
+/**
+ * Avisos que afectan a un modelo con un firmware dado (o desconocido). Con `script`, sin los que son solo de otro tipo de
+ * dirección (p. ej. los de Taproot en una cartera SegWit).
+ */
+export function advisoriesFor(modelId: string, firmware?: string, script?: string): AdvisoryMatch[] {
   const given = !!firmware?.trim();
   const version = given ? parseFirmware(firmware!) : null;
   const known = version !== null && recognized(version, findModel(modelId)?.firmwareLines);
@@ -326,8 +361,10 @@ export function advisoriesFor(modelId: string, firmware?: string): AdvisoryMatch
   for (const advisory of ADVISORIES) {
     const ranges = advisory.affects.filter((r) => r.models.includes(modelId));
     if (ranges.length === 0) continue;
-    const unfixable = ranges.some((r) => !r.from && !r.fixedIn);
+    if (script !== undefined && advisory.script !== undefined && advisory.script !== script) continue;
+    const unfixable = ranges.some((r) => !r.from && !r.fixedIn && !r.appFixedIn);
     if (unfixable) matches.push({ advisory, reason: 'affected' });
+    else if (ranges.some((r) => r.appFixedIn)) matches.push({ advisory, reason: 'bitcoin-app' });
     else if (!given) matches.push({ advisory, reason: 'unknown-firmware' });
     else if (!known) matches.push({ advisory, reason: 'unrecognized-firmware' });
     else if (ranges.some((r) => inRange(version, r))) matches.push({ advisory, reason: 'affected' });

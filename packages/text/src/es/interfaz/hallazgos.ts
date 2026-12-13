@@ -45,6 +45,14 @@ export const hallazgos = {
     ninguna: 'Ninguna vía da las xpubs de todas las keys sin dar también lo necesario para robar.',
     meta: (esfuerzo: number, fuentes: string) => `esfuerzo ${num(esfuerzo)}${fuentes ? ` · ${fuentes}` : ''}`,
   },
+  firmas: {
+    titulo: 'Firmas que dejan sacar la clave',
+    intro:
+      'Son avisos y no cambian la puntuación: dependen de con qué versión firmaste y de si llegaste a gastar, y eso no está en el esquema.',
+    afecta: (keys: string, dispositivo: string) => `${keys}, al firmar con ${dispositivo}:`,
+    queHacer:
+      'Si te afecta: actualiza, y mueve los fondos a una cartera con keys nuevas generadas después (no basta con pasar a otra dirección de la misma cuenta). Mientras tanto, no gastes desde ella ni recibas más.',
+  },
   herencia: {
     titulo: 'Formas más probables de quedarse sin herencia',
     intro: 'Si además del fallecimiento pasa cualquiera de estas, los herederos no podrían recuperar los fondos. Pulsa una para verla en el mapa.',

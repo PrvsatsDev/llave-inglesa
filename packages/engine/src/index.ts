@@ -13,4 +13,5 @@ export * from './score.ts';
 export * from './world.ts';
 export * from './letter.ts';
 export * from './miniscript.ts';
+export * from './leaks.ts';
 export * from './quantum.ts';

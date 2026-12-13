@@ -117,9 +117,9 @@ function calcularModelo(model: CustodyModel, issues: readonly Issue[]) {
     }),
   );
 
-  // La exposición al ordenador cuántico se añadió después de congelar: no cambia nada de lo que ya había, y tiene sus
-  // propios tests (packages/engine/test/quantum.test.ts).
-  const { quantum: _nuevo, ...analysis } = a;
+  // La exposición al ordenador cuántico y las firmas que filtran la clave se añadieron después de congelar: no cambian
+  // nada de lo que ya había, y tienen sus propios tests (packages/engine/test/quantum.test.ts y firmas-filtran.test.ts).
+  const { quantum: _cuantico, signatureLeaks: _firmas, ...analysis } = a;
   return {
     integrity: checkIntegrity(model),
     analysis,
