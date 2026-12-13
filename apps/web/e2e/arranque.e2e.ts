@@ -60,3 +60,15 @@ test('robots.txt deja pasar a todos los rastreadores', async ({ request }) => {
   expect(res.ok()).toBe(true);
   expect(await res.text()).toBe('User-agent: *\nAllow: /\n');
 });
+
+test('los ficheros de la raíz que piden navegadores y rastreadores sin enlazarlos existen (sin 404 en el log)', async ({ request }) => {
+  for (const [path, type] of [
+    ['/robots.txt', 'text/plain'],
+    ['/favicon.ico', 'image/'],
+    ['/apple-touch-icon.png', 'image/png'],
+  ] as const) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()['content-type'], path).toContain(type);
+  }
+});
