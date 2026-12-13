@@ -1,4 +1,4 @@
-import { advisoriesFor, catalogModelByName, flatPolicy, miniscriptSupport, setDeviceShares, updateDevice, type CatalogModel, type CustodyModel, type Device, type SecretRef } from '@llave-inglesa/domain';
+import { advisoriesFor, catalogModelByName, flatPolicy, miniscriptSupport, setDeviceShares, updateDevice, walletOf, type CatalogModel, type CustodyModel, type Device, type SecretRef } from '@llave-inglesa/domain';
 import { tamperRisk } from '@llave-inglesa/engine';
 import { AlertTriangle, Camera, Cpu, KeyRound, PackageSearch, PenLine, Puzzle, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { TAMPER_REASON_TEXT, UI } from '../../lib/text.ts';
@@ -49,8 +49,9 @@ export function DeviceInspector({ model, device }: { model: CustodyModel; device
 
   const catalog = catalogModelByName(device.model);
   const risk = tamperRisk(device);
-  // La entropía débil depende del firmware con el que se generó cada key: se avisa en la key.
-  const advisories = catalog ? advisoriesFor(catalog.id, device.firmware).filter((m) => m.advisory.kind !== 'weak-entropy') : [];
+  // La entropía débil depende del firmware con el que se generó cada key: se avisa en la key. Los avisos de otro tipo de
+  // dirección (el de las firmas Taproot de Ledger en una cartera SegWit) no aplican.
+  const advisories = catalog ? advisoriesFor(catalog.id, device.firmware, walletOf(model).script).filter((m) => m.advisory.kind !== 'weak-entropy') : [];
   const pickModel = (m: CatalogModel | undefined) =>
     patch(
       m

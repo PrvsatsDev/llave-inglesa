@@ -1,4 +1,4 @@
-import { ADVISORIES, BLOCKS_PER_DAY, UNKNOWN_VENDOR, itemPlace } from '@llave-inglesa/domain';
+import { ADVISORIES, appFixVersion, BLOCKS_PER_DAY, UNKNOWN_VENDOR, itemPlace } from '@llave-inglesa/domain';
 import type { AdvisoryKind, AdvisoryMatch, EntropySource, Mitigation, Issue, Key, ModelIndex, Person, Policy, SecretRef } from '@llave-inglesa/domain';
 import type * as es from '../es/textos.ts';
 import { plural, type Label } from '../tipos.ts';
@@ -361,6 +361,7 @@ export const ADVISORY_TITLE: Record<string, string> = {
   'trezor-safe3-donjon-2025': 'Trezor Safe 3: microcontroller firmware can be tampered with',
   'jade-register-descriptor-2025': 'Jade: exploitable from a computer with malware',
   'bitbox02-2026-08': 'BitBox02: exploitable from a computer with malware',
+  'ledger-taproot-2026-12': 'Ledger: Taproot signatures give away the key',
 };
 
 /** Short name of an advisory: brand and year (e.g. "Coldcard 2026"). */
@@ -376,6 +377,7 @@ export const ADVISORY_KIND: Record<AdvisoryKind, string> = {
   'physical-extraction': 'With the device in hand, the seed can be extracted even with a PIN.',
   'host-exploit': 'A computer or phone with malware connected over USB or Bluetooth can attack the device. If you connect it that way to a signing computer in the setup, its malware is a theft route.',
   'supply-chain': 'It could arrive tampered with, without its authenticity check detecting it.',
+  'signature-leak': 'The signatures it leaves on chain let anyone compute the private key, without touching the device or knowing the seed. What matters is the version it signed with: updating does not erase the signatures already on chain, so the funds have to be moved to new keys.',
 };
 
 export const mitigationText: typeof es.mitigationText = (m: Mitigation) => {
@@ -392,7 +394,9 @@ export const advisoryText: typeof es.advisoryText = (match: AdvisoryMatch) => {
   const detail = [
     ADVISORY_KIND[a.kind],
     a.exploited ? 'It has already been exploited to steal funds.' : null,
-    fixed.length > 0 ? `Fixed in ${fixed.join(', ')}.` : 'It cannot be fixed with a firmware update.',
+    match.reason === 'bitcoin-app'
+      ? `Fixed in Bitcoin app ${appFixVersion(match.advisory) ?? ''} (not in the firmware), and that version is not recorded here. If you ever spent from this wallet with an earlier one, treat the key as exposed (the whole account, not just that address); if you only received, it does not affect you.`
+      : fixed.length > 0 ? `Fixed in ${fixed.join(', ')}.` : 'It cannot be fixed with a firmware update.',
     match.reason === 'unknown-firmware' ? 'Without knowing the firmware version, we assume it is affected.' : null,
     match.reason === 'unrecognized-firmware' ? 'We do not recognize that firmware version for this model: check that it is complete and correct. Meanwhile, we assume it is affected.' : null,
   ]

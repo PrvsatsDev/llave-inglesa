@@ -1,4 +1,4 @@
-import { ADVISORIES, BLOCKS_PER_DAY, itemPlace } from '@llave-inglesa/domain';
+import { ADVISORIES, appFixVersion, BLOCKS_PER_DAY, itemPlace } from '@llave-inglesa/domain';
 import type { AdvisoryKind, AdvisoryMatch, EntropySource, Mitigation, Issue, Key, ModelIndex, Person, Policy, SecretRef } from '@llave-inglesa/domain';
 import { plural, type Label } from '../tipos.ts';
 import type { AttackAtom, SpendStage, TamperReason, DuressReport, ScoreBand, EntropyOrigin, Fact, InheritanceReport, Justification, LossEvent } from '@llave-inglesa/engine';
@@ -366,6 +366,7 @@ export const ADVISORY_TITLE: Record<string, string> = {
   'trezor-safe3-donjon-2025': 'Trezor Safe 3: firmware del microcontrolador manipulable',
   'jade-register-descriptor-2025': 'Jade: explotable desde un ordenador con malware',
   'bitbox02-2026-08': 'BitBox02: explotable desde un ordenador con malware',
+  'ledger-taproot-2026-12': 'Ledger: las firmas Taproot dejan sacar la clave',
 };
 
 /** Nombre corto de un aviso: marca y año (p. ej. "Coldcard 2026"). */
@@ -381,6 +382,7 @@ export const ADVISORY_KIND: Record<AdvisoryKind, string> = {
   'physical-extraction': 'Con el dispositivo en la mano se puede sacar la semilla aunque tenga PIN.',
   'host-exploit': 'Un ordenador o móvil con malware conectado por USB o Bluetooth puede atacar el dispositivo. Si lo conectas así a un ordenador de firma del esquema, su malware es una vía de robo.',
   'supply-chain': 'Podría llegar manipulado sin que su comprobación de autenticidad lo detecte.',
+  'signature-leak': 'Con las firmas que deja publicadas en la cadena se puede calcular la clave privada, sin tocar el dispositivo ni saber la semilla. Importa la versión con la que se firmó: actualizar no borra las firmas que ya están en la cadena, así que hay que mover los fondos a keys nuevas.',
 };
 
 export function mitigationText(m: Mitigation): string {
@@ -397,7 +399,9 @@ export function advisoryText(match: AdvisoryMatch): { title: string; detail: str
   const detail = [
     ADVISORY_KIND[a.kind],
     a.exploited ? 'Ya se ha explotado para robar fondos.' : null,
-    fixed.length > 0 ? `Corregido en ${fixed.join(', ')}.` : 'No se puede corregir por firmware.',
+    match.reason === 'bitcoin-app'
+      ? `Corregido en la app Bitcoin ${appFixVersion(match.advisory) ?? ''} (no en el firmware), y esa versión no la guardamos. Si alguna vez gastaste desde esta cartera con una anterior, da por expuesta la key (toda la cuenta, no solo esa dirección); si solo has recibido, no te afecta.`
+      : fixed.length > 0 ? `Corregido en ${fixed.join(', ')}.` : 'No se puede corregir por firmware.',
     match.reason === 'unknown-firmware' ? 'Sin saber la versión de firmware, asumimos que está afectado.' : null,
     match.reason === 'unrecognized-firmware' ? 'No reconocemos esa versión de firmware para este modelo: revisa que esté completa y sea la correcta. Mientras, asumimos que está afectado.' : null,
   ]

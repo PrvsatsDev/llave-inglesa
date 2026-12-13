@@ -7,6 +7,7 @@ import { factId } from './facts.ts';
 import { legitHoldings, lossAtoms } from './losses.ts';
 import { devicesWithoutMiniscript, devicesWithoutTaproot } from './miniscript.ts';
 import { EVENTUALLY } from './policy.ts';
+import { signatureLeaks, type SignatureLeak } from './leaks.ts';
 import { quantumReport, type QuantumReport } from './quantum.ts';
 import { attackEffort, combinedRarity, cutRarity, EXPOSURE, inheritanceBreakdown, resilienceBreakdown, securityScore, usabilityScore } from './score.ts';
 import { accessibleLocations, canAct, createWorld, eventually, type LossEvent, type World } from './world.ts';
@@ -146,6 +147,8 @@ export interface Analysis {
   inheritance: InheritanceReport;
   /** Exposición de las claves públicas a un ordenador cuántico (avisos, no puntúa). */
   quantum: QuantumReport;
+  /** Dispositivos cuyas firmas dejan sacar la clave con datos de la cadena (avisos, no puntúa). */
+  signatureLeaks: SignatureLeak[];
 }
 
 /** ¿Qué consigue un adversario con esta combinación de ataques? */
@@ -467,5 +470,6 @@ export function analyze(model: CustodyModel, options: AnalyzeOptions = {}): Anal
     },
     inheritance,
     quantum: quantumReport(model, intact),
+    signatureLeaks: signatureLeaks(model),
   };
 }

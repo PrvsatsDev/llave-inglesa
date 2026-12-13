@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { ADVISORIES, HARDWARE_MODELS, advisoriesFor, catalogModelByName, compareFirmware, findModel, miniscriptSupport, parseFirmware, taprootSupport } from '../src/index.ts';
+import { ADVISORIES, HARDWARE_MODELS, advisoriesFor, appFixVersion, catalogModelByName, compareFirmware, findModel, miniscriptSupport, parseFirmware, taprootSupport } from '../src/index.ts';
 
 const ids = (matches: ReturnType<typeof advisoriesFor>) => matches.map((m) => m.advisory.id);
 
@@ -116,6 +116,16 @@ describe('advisoriesFor', () => {
     expect(advisoriesFor('jade', '1.0.23')).toEqual([]);
     expect(ids(advisoriesFor('jade-plus', '1.0.36'))).toEqual(['jade-register-descriptor-2025']);
     expect(advisoriesFor('jade', '1.0.37')).toEqual([]);
+  });
+
+  it('Ledger: las firmas Taproot, arregladas en la app Bitcoin (no en el firmware), salvo el Nano S', () => {
+    const reasons = (model: string, script?: string) => advisoriesFor(model, '2.4.0', script).map((m) => [m.advisory.id, m.reason]);
+    expect(reasons('ledger-nano-x', 'tr')).toEqual([['ledger-taproot-2026-12', 'bitcoin-app']]);
+    expect(reasons('ledger-stax')).toEqual([['ledger-taproot-2026-12', 'bitcoin-app']]);
+    expect(reasons('ledger-nano-s', 'tr')).toEqual([['ledger-taproot-2026-12', 'affected']]);
+    // Solo afecta a Taproot.
+    expect(reasons('ledger-nano-x', 'wsh')).toEqual([]);
+    expect(appFixVersion(ADVISORIES.find((a) => a.id === 'ledger-taproot-2026-12')!)).toBe('2.6.0');
   });
 });
 

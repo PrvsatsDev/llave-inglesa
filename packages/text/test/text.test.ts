@@ -72,6 +72,15 @@ describe('avisos del catálogo', () => {
     expect(t.detail).toContain('No se puede corregir por firmware.');
     expect(t.detail).not.toContain('Sin saber la versión');
   });
+
+  it('Ledger y Taproot: el arreglo está en la app Bitcoin y depende de con qué versión se firmó', () => {
+    const t = advisoryText(advisoriesFor('ledger-flex', undefined, 'tr')[0]!);
+    expect(t.title).toBe('Ledger: las firmas Taproot dejan sacar la clave');
+    expect(t.detail).toContain('Ya se ha explotado');
+    expect(t.detail).toContain('Corregido en la app Bitcoin 2.6.0');
+    expect(t.detail).not.toContain('No se puede corregir');
+    expect(advisoryText(advisoriesFor('ledger-nano-s', undefined, 'tr')[0]!).detail).toContain('No se puede corregir por firmware.');
+  });
 });
 
 describe('ataques de entropía: hipotético frente a conocido', () => {

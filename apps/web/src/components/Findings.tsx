@@ -1,13 +1,15 @@
 import { indexModel, type CustodyModel } from '@llave-inglesa/domain';
 import { attackAtoms, createWorld, lossAtoms, ownerDeaths, type LossEvent } from '@llave-inglesa/engine';
-import { Atom, ChevronDown, ChevronUp, Flame, Hourglass, Info, Play, ShieldCheck, Skull } from 'lucide-react';
+import { Atom, ChevronDown, ChevronUp, Flame, Hourglass, Info, Play, ShieldAlert, ShieldCheck, Skull } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { ADVISORIES } from '@llave-inglesa/domain';
 import { attackText, duressText, listText, lossText, UI } from '../lib/text.ts';
 import type { Scenario } from '../scenario/view.ts';
 import { useAnalysis } from '../store/analysis.ts';
 import { useNavigation, type MetricId } from '../store/navigation.ts';
 import { sameScenario, useScenario } from '../store/scenario.ts';
 import { Field, Section, Select } from './inspector/fields.tsx';
+import { AdvisoryList } from './inspector/Hardware.tsx';
 import styles from './Findings.module.css';
 
 const MAX_SHOWN = 5;
@@ -180,6 +182,39 @@ export function QuantumExposure({ model }: { model: CustodyModel }) {
           </ul>
         </>
       )}
+    </Section>
+  );
+}
+
+/**
+ * Dispositivos cuyas firmas dejan sacar la clave con datos de la cadena (el fallo de Ledger con Taproot de 2026). Son
+ * avisos (no puntúan): depende de con qué versión se firmó, y eso no está en el modelo. Sin ninguno, no sale.
+ */
+export function SignatureLeaks({ model }: { model: CustodyModel }) {
+  const analysis = useAnalysis((s) => s.analysis);
+  if (!analysis || analysis.signatureLeaks.length === 0) return null;
+  const index = indexModel(model);
+  const F = T.firmas;
+  return (
+    <Section title={F.titulo}>
+      <div className={styles.header}>
+        <ShieldAlert size={14} aria-hidden />
+        <span>{F.intro}</span>
+      </div>
+      {analysis.signatureLeaks.map((leak) => {
+        const advisory = ADVISORIES.find((a) => a.id === leak.advisory);
+        if (!advisory) return null;
+        return (
+          <div key={`${leak.device}:${leak.advisory}`}>
+            <p className={styles.quiet}>{F.afecta(listText(leak.keys.map((k) => index.label(k))), index.label(leak.device))}</p>
+            <AdvisoryList matches={[{ advisory, reason: leak.reason }]} />
+          </div>
+        );
+      })}
+      <p className={styles.note}>
+        <Info size={14} aria-hidden />
+        <span>{F.queHacer}</span>
+      </p>
     </Section>
   );
 }
